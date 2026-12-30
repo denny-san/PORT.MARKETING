@@ -23,7 +23,7 @@ export const ProjectCardShowcase: React.FC<ProjectCardShowcaseProps> = ({
   // Show real image items in card mini-carousel (filter out overview collage only if there are individual slides)
   const previewItems = useMemo(() => {
     const imgs = brand.items.filter((i) => i.kind === 'image' && i.aspect !== 'landscape');
-    return imgs.length > 0 ? imgs : brand.items;
+    return imgs.length > 0 ? imgs : brand.items.filter((i) => i.kind === 'image' || i.poster);
   }, [brand.items]);
 
   const [slideIdx, setSlideIdx] = useState(0);
@@ -43,20 +43,21 @@ export const ProjectCardShowcase: React.FC<ProjectCardShowcaseProps> = ({
     setSlideIdx((prev) => (prev + 1) % previewItems.length);
   };
 
+  if (!current) {
+    return (
+      <article className="cv-card cv-card-shadow p-5">
+        <h3 className="font-display text-xl font-bold">{brand.name}</h3>
+        <p className="mt-2 text-sm text-zinc-700">{brand.summary}</p>
+        <button type="button" onClick={() => onOpenBrand(brand)} className="mt-4 rounded-xl bg-[#18191b] px-4 py-2 text-white">Abrir galería</button>
+      </article>
+    );
+  }
+
   return (
     <TiltSurface maxTiltDeg={3.5} showSheen={false} className={`h-full rounded-[24px] ${className}`}>
       <article className="group cv-card cv-card-shadow overflow-hidden h-full flex flex-col bg-white">
         {/* Main Uncropped Artwork Frame with in-card JS Carousel */}
         <div
-          onClick={() => onOpenBrand(brand, current.id)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onOpenBrand(brand, current.id);
-            }
-          }}
           className="relative aspect-[4/3.6] bg-[#f4f4f2] border-b-[1.75px] border-[#18191b] p-3 sm:p-4 flex items-center justify-center cursor-pointer overflow-hidden"
         >
           {/* Soft brand-colored ambient mat behind uncropped poster */}
@@ -70,14 +71,20 @@ export const ProjectCardShowcase: React.FC<ProjectCardShowcaseProps> = ({
 
           <img
             key={current.src}
-            src={current.src}
+            src={current.kind === 'video' ? current.poster : current.src}
             alt={current.title}
             referrerPolicy="no-referrer"
             className="relative z-[1] w-full h-full object-contain rounded-xl drop-shadow-md anim-slide-swap group-hover:scale-[1.02] transition-transform duration-300"
           />
+          <button
+            type="button"
+            onClick={() => onOpenBrand(brand, current.id)}
+            aria-label={`Abrir ${current.title} de ${brand.name}`}
+            className="absolute inset-0 z-[2] rounded-xl cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-[-5px] focus-visible:outline-[#18191b]"
+          />
 
           {/* Top-right expand / video badges */}
-          <div className="absolute right-3.5 top-3.5 z-10 flex items-center gap-2">
+          <div className="absolute right-3.5 top-3.5 z-10 flex items-center gap-2 pointer-events-none">
             {hasVideo && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#b8f75a] text-[#18191b] border border-[#18191b] text-[11px] font-extrabold">
                 <Film className="w-3 h-3" />
@@ -112,7 +119,7 @@ export const ProjectCardShowcase: React.FC<ProjectCardShowcaseProps> = ({
           )}
 
           {/* Slide counter pill */}
-          <span className="absolute left-3.5 bottom-3 z-10 font-mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#18191b]/88 text-white tabular-nums">
+          <span className="absolute left-3.5 bottom-3 z-10 pointer-events-none font-mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#18191b]/88 text-white tabular-nums max-w-[85%] truncate">
             {(slideIdx % previewItems.length) + 1} / {previewItems.length} · {current.title}
           </span>
         </div>
@@ -134,7 +141,7 @@ export const ProjectCardShowcase: React.FC<ProjectCardShowcaseProps> = ({
                 }`}
               >
                 <img
-                  src={thumb.src}
+                  src={thumb.kind === 'video' ? thumb.poster : thumb.src}
                   alt={thumb.title}
                   loading="lazy"
                   referrerPolicy="no-referrer"

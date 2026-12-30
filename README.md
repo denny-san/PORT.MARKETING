@@ -1,20 +1,33 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Portafolio de Denny Sánchez
 
-# Run and deploy your AI Studio app
+Portafolio interactivo de marketing con galerías de proyectos, certificados y un editor de currículum. Incluye una versión de CV de ciberseguridad.
 
-This contains everything you need to run your app locally.
+## Ejecutar en local
 
-View your app in AI Studio: https://ai.studio/apps/f7354d6f-0f8d-4c43-9775-17eb430d83b5
+Requiere Node.js 22.12 o superior y npm.
 
-## Run Locally
+```bash
+npm ci
+npm run dev
+```
 
-**Prerequisites:**  Node.js
+Abre la dirección que indique Vite. No se necesita una clave de API.
 
+## Comprobar y publicar
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+La carpeta `dist` contiene el sitio listo para publicar. En Vercel usa `npm run build` como comando de compilación y `dist` como directorio de salida. Los recursos se sirven desde la raíz del dominio.
+
+## Contenido
+
+- `src/data/portfolioData.ts` contiene las marcas, campañas y piezas.
+- `src/data/cvData.ts` contiene los perfiles y certificados.
+- `public/assets` contiene las imágenes y el reel.
+- Los cambios del editor de CV se guardan en el almacenamiento local del navegador.
+
+La portada destaca una campaña de Agua Buena. Las galerías permiten ampliar piezas, usar las flechas y volver a la cuadrícula. El CV se exporta según el perfil y el número de páginas seleccionados en la vista CV.

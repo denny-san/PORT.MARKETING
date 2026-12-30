@@ -83,7 +83,7 @@ export const AguaBuenaSpotlight: React.FC<AguaBuenaSpotlightProps> = ({
   onOpenBrand,
 }) => {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [autoPlay, setAutoPlay] = useState(true);
+  const [autoPlay, setAutoPlay] = useState(false);
   const [hovered, setHovered] = useState(false);
 
   const isRunning = autoPlay && !hovered;
@@ -119,7 +119,7 @@ export const AguaBuenaSpotlight: React.FC<AguaBuenaSpotlightProps> = ({
           <TiltSurface maxTiltDeg={4} className="w-full max-w-[440px] rounded-[22px]">
             <button
               type="button"
-              onClick={() => onOpenBrand(brand)}
+              onClick={() => onOpenBrand(brand, brand.items.find((item) => item.campaignId === current.campaignId && item.kind === 'image')?.id)}
               className="block w-full aspect-square rounded-[22px] overflow-hidden border-2 border-[#18191b] shadow-[6px_6px_0px_#18191b] bg-white cursor-pointer group"
             >
               <img
@@ -216,10 +216,10 @@ export const AguaBuenaSpotlight: React.FC<AguaBuenaSpotlightProps> = ({
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => onOpenBrand(brand)}
+                onClick={() => onOpenBrand(brand, brand.items.find((item) => item.campaignId === current.campaignId && item.kind === 'image')?.id)}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#18191b] hover:bg-zinc-800 text-[#b8f75a] font-display text-sm font-extrabold border-2 border-[#18191b] shadow-[3px_3px_0px_#b8f75a] transition-all cursor-pointer"
               >
-                <span>Ver las {brand.items.length} piezas</span>
+                  <span>Ver campaña actual</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
               {current.hasReel && current.reelItemId && (

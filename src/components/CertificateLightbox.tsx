@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { CertificateItem } from '../data/cvData';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface CertificateLightboxProps {
   certificates: CertificateItem[];
@@ -15,6 +16,7 @@ export const CertificateLightbox: React.FC<CertificateLightboxProps> = ({
   onClose,
   onSelect,
 }) => {
+  const dialogRef = useDialogFocus<HTMLDivElement>(!!activeCertificate);
   useEffect(() => {
     if (!activeCertificate) return;
 
@@ -45,6 +47,8 @@ export const CertificateLightbox: React.FC<CertificateLightboxProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 sm:p-8 print-hide"
       role="dialog"
       aria-modal="true"
@@ -55,7 +59,7 @@ export const CertificateLightbox: React.FC<CertificateLightboxProps> = ({
         className="relative max-w-5xl w-full bg-[#18191b] rounded-2xl overflow-hidden shadow-2xl border border-white/15"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-white/10 max-h-[25vh] overflow-auto">
           <div className="min-w-0">
             <h3 className="font-display text-base sm:text-lg font-bold text-white truncate">
               {activeCertificate.title}
@@ -73,6 +77,7 @@ export const CertificateLightbox: React.FC<CertificateLightboxProps> = ({
           <button
             type="button"
             onClick={onClose}
+            data-dialog-close
             aria-label="Cerrar vista ampliada"
             className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
@@ -94,7 +99,7 @@ export const CertificateLightbox: React.FC<CertificateLightboxProps> = ({
             src={activeCertificate.image}
             alt={activeCertificate.title}
             referrerPolicy="no-referrer"
-            className="max-h-[70vh] w-auto object-contain rounded-lg"
+            className="max-h-[60vh] max-w-full w-auto object-contain rounded-lg"
           />
 
           <button
