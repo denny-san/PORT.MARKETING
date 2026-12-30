@@ -5,17 +5,10 @@ async function waitForImages(container: HTMLElement): Promise<void> {
   const images = Array.from(container.querySelectorAll('img'));
   await Promise.all(
     images.map((img) => {
-      if (img.complete) return Promise.resolve();
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
       return new Promise<void>((resolve) => {
-        const finish = () => {
-          window.clearTimeout(timeout);
-          img.removeEventListener('load', finish);
-          img.removeEventListener('error', finish);
-          resolve();
-        };
-        const timeout = window.setTimeout(finish, 10000);
-        img.addEventListener('load', finish, { once: true });
-        img.addEventListener('error', finish, { once: true });
+        img.addEventListener('load', () => resolve(), { once: true });
+        img.addEventListener('error', () => resolve(), { once: true });
       });
     })
   );
@@ -29,7 +22,7 @@ export async function downloadCvAsPdf(
   sheetElements: HTMLElement[],
   fileName: string
 ): Promise<void> {
-  if (!sheetElements.length) throw new Error('No hay páginas para exportar.');
+  if (!sheetElements.length) return;
 
   if (document.fonts?.ready) {
     await document.fonts.ready;

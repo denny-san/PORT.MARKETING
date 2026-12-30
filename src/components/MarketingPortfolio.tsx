@@ -185,19 +185,14 @@ export const MarketingPortfolio: React.FC<MarketingPortfolioProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 sm:gap-6 anim-hero-up" style={{ animationDelay: '70ms' }}>
-                <h1 className="font-display font-black tracking-[-0.04em] leading-[0.92] text-[#18191b] text-[clamp(2.7rem,7.2vw,6rem)]">
-                  {cvData.firstName}
-                  <br />
-                  <span className="lime-underline">{cvData.lastName}</span>
-                </h1>
-                <img
-                  src={cvData.photoUrl}
-                  alt={`Retrato de ${cvData.firstName} ${cvData.lastName}`}
-                  className="w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 shrink-0 rounded-2xl border-2 border-[#18191b] shadow-[4px_4px_0px_#b8f75a] object-cover object-top bg-white"
-                  style={{ filter: cvData.photoFilter === 'bw' ? 'grayscale(1)' : cvData.photoFilter === 'muted' ? 'saturate(.65)' : undefined }}
-                />
-              </div>
+              <h1
+                className="anim-hero-up font-display font-black tracking-[-0.04em] leading-[0.92] text-[#18191b] text-[clamp(3.15rem,7.2vw,6rem)]"
+                style={{ animationDelay: '70ms' }}
+              >
+                {cvData.firstName}
+                <br />
+                <span className="lime-underline">{cvData.lastName}</span>
+              </h1>
 
               <div
                 className="anim-hero-up space-y-2 max-w-xl"
@@ -238,13 +233,6 @@ export const MarketingPortfolio: React.FC<MarketingPortfolioProps> = ({
                   <FileText className="w-4 h-4" />
                   <span>Ver CV completo</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('quien-soy')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="text-sm font-bold underline decoration-[#528300] decoration-2 underline-offset-4 cursor-pointer"
-                >
-                  Quién soy
-                </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-zinc-700">
@@ -282,7 +270,7 @@ export const MarketingPortfolio: React.FC<MarketingPortfolioProps> = ({
             </div>
           </div>
 
-          {/* Featured work */}
+          {/* Right Tilted Portrait Card with pointer parallax & 3D tilt */}
           <div
             className="lg:col-span-5 flex items-center justify-center lg:justify-end relative anim-hero-pop"
             style={{ animationDelay: '160ms' }}
@@ -313,30 +301,26 @@ export const MarketingPortfolio: React.FC<MarketingPortfolioProps> = ({
 
               <TiltSurface maxTiltDeg={7} className="rounded-[28px]">
                 <div className="bg-white border-2 border-[#18191b] rounded-[28px] p-3 shadow-[8px_8px_0px_#18191b] rotate-[1.4deg] hover:rotate-0 transition-transform duration-300">
-                  <button
-                    type="button"
-                    onClick={() => onOpenBrand(aguaBuenaBrand, 'ab-prev-01')}
-                    aria-label="Abrir campaña Juntos por la prevención de Agua Buena"
-                    className="block w-full aspect-[4/4.35] rounded-[20px] overflow-hidden border-[1.75px] border-[#18191b] bg-[#e5eef6] cursor-pointer"
-                  >
+                  <div className="aspect-[4/4.35] rounded-[20px] overflow-hidden border-[1.75px] border-[#18191b] bg-[#2a73d9]">
                     <img
-                      src="/assets/aistudio/01-portada_3b5242e7.jpg"
-                      alt="Portada de Juntos por la prevención, campaña de Agua Buena"
-                      className="w-full h-full object-contain"
+                      src={cvData.photoUrl}
+                      alt={`${cvData.firstName} ${cvData.lastName}`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
                     />
-                  </button>
+                  </div>
                   <div className="pt-3 px-1.5 flex items-center justify-between gap-2">
                     <div>
                       <p className="font-display text-sm font-extrabold text-[#18191b] leading-tight">
-                        Agua Buena
+                        {cvData.firstName} {cvData.lastName}
                       </p>
                       <p className="font-mono text-[11px] text-zinc-600">
-                        Dirección de arte · Campaña
+                        Marketing & Community
                       </p>
                     </div>
-                    <button type="button" onClick={() => onOpenBrand(aguaBuenaBrand, 'ab-prev-01')} className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#b8f75a] border border-[#18191b] font-mono text-[11px] font-bold text-[#18191b] whitespace-nowrap cursor-pointer">
-                      Ver caso <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
+                    <span className="px-3 py-1 rounded-full bg-[#b8f75a] border border-[#18191b] font-mono text-[11px] font-bold text-[#18191b] whitespace-nowrap">
+                      Portafolio
+                    </span>
                   </div>
                 </div>
               </TiltSurface>
@@ -520,30 +504,6 @@ export const MarketingPortfolio: React.FC<MarketingPortfolioProps> = ({
             </div>
           )
         )}
-      </section>
-
-      <section id="quien-soy" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
-        <div className="cv-card cv-card-shadow p-5 sm:p-8 lg:p-10 grid grid-cols-1 md:grid-cols-[minmax(180px,280px)_1fr] gap-6 sm:gap-10 items-center">
-          <img
-            src={cvData.photoUrl}
-            alt={`Retrato de ${cvData.firstName} ${cvData.lastName}`}
-            loading="lazy"
-            className="w-full max-w-[280px] aspect-square rounded-[20px] object-cover object-top border-2 border-[#18191b] shadow-[5px_5px_0px_#b8f75a]"
-            style={{ filter: cvData.photoFilter === 'bw' ? 'grayscale(1)' : cvData.photoFilter === 'muted' ? 'saturate(.65)' : undefined }}
-          />
-          <div className="space-y-4">
-            <span className="inline-block rounded-full bg-[#b8f75a] border border-[#18191b] px-3 py-1 font-mono text-xs font-bold uppercase">Quién soy</span>
-            <h2 className="font-display text-3xl sm:text-4xl font-black tracking-tight">{cvData.firstName} {cvData.lastName}</h2>
-            <p className="font-display font-bold text-zinc-700">{cvData.roleTitle}</p>
-            <p className="text-base leading-relaxed text-zinc-700 max-w-2xl">{cvData.introSummary}</p>
-            <p className="inline-flex items-center gap-2 text-sm text-zinc-600"><MapPin className="w-4 h-4" />{cvData.location}</p>
-            <div>
-              <button type="button" onClick={onOpenCv} className="inline-flex items-center gap-2 rounded-xl bg-[#18191b] text-white px-4 py-2.5 text-sm font-bold hover:bg-zinc-800 cursor-pointer">
-                <FileText className="w-4 h-4" /> Ver mi trayectoria
-              </button>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* 4. PLAYABLE VIDEO REEL SPOTLIGHT */}

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Film, Grid2X2, X } from 'lucide-react';
 import { PortfolioBrand, PortfolioMediaItem } from '../data/portfolioData';
-import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface ProjectLightboxProps {
   brand: PortfolioBrand | null;
@@ -17,15 +16,14 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
   const [selectedCampaign, setSelectedCampaign] = useState<string>('todas');
   const [activeItemId, setActiveItemId] = useState<string | null>(initialItemId);
   const activeThumbRef = useRef<HTMLButtonElement | null>(null);
-  const dialogRef = useDialogFocus<HTMLDivElement>(!!brand);
 
   useEffect(() => {
-    const thumb = activeThumbRef.current;
-    const strip = thumb?.parentElement?.parentElement;
-    if (thumb && strip) {
-      const thumbRect = thumb.getBoundingClientRect();
-      const stripRect = strip.getBoundingClientRect();
-      strip.scrollBy({ left: thumbRect.left - stripRect.left - (strip.clientWidth - thumb.clientWidth) / 2, behavior: 'smooth' });
+    if (activeThumbRef.current) {
+      activeThumbRef.current.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
     }
   }, [activeItemId]);
 
@@ -51,6 +49,9 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
 
   useEffect(() => {
     if (!brand) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (activeItem) {
@@ -73,6 +74,7 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
 
     window.addEventListener('keydown', handleKey);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKey);
     };
   }, [brand, activeItem, activeIndex, visibleItems, onClose]);
@@ -95,8 +97,6 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
 
   return (
     <div
-      ref={dialogRef}
-      tabIndex={-1}
       className="fixed inset-0 z-50 bg-[#18191b]/88 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 print-hide"
       role="dialog"
       aria-modal="true"
@@ -156,7 +156,6 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
             <button
               type="button"
               onClick={onClose}
-              data-dialog-close
               aria-label="Cerrar proyecto"
               className="w-10 h-10 rounded-xl bg-[#18191b] hover:bg-zinc-800 text-white flex items-center justify-center transition-colors cursor-pointer"
             >
@@ -311,10 +310,10 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
           <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
             {/* Compact Brand Overview Strip */}
             <div className="bg-white border-[1.75px] border-[#18191b] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <p className="text-sm text-zinc-700 leading-relaxed max-w-3xl lg:flex-1 lg:min-w-0">
+              <p className="text-sm text-zinc-700 leading-relaxed max-w-3xl">
                 {brand.summary}
               </p>
-              <div className="flex flex-wrap gap-2 lg:max-w-[48%]">
+              <div className="flex flex-wrap gap-2 shrink-0">
                 {brand.deliverables.map((del) => (
                   <span
                     key={del}
@@ -342,7 +341,7 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
                   >
                     <div
                       className={`relative overflow-hidden bg-zinc-100 border-b border-[#18191b]/15 ${
-                        isWide ? 'aspect-[21/9]' : 'aspect-[4/5]'
+                        isWide ? 'aspect-[21/9]' : 'aspect-square'
                       }`}
                     >
                       {isVideo ? (
@@ -351,7 +350,7 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
                             src={item.poster || '/assets/aistudio/01-portada_32e4c444.jpg'}
                             alt={item.title}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute inset-0 bg-[#18191b]/40 flex items-center justify-center">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#b8f75a] text-[#18191b] border border-[#18191b] font-bold text-xs shadow-md">
@@ -366,7 +365,7 @@ export const ProjectLightbox: React.FC<ProjectLightboxProps> = ({
                           alt={item.title}
                           loading="lazy"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       )}
                     </div>

@@ -18,17 +18,10 @@ import { MarketingPortfolio } from './components/MarketingPortfolio';
 import { CVEditor } from './components/CVEditor';
 import { CertificatesGallery } from './components/CertificatesGallery';
 import { ProjectsShowcase } from './components/ProjectsShowcase';
+import { downloadCvAsPdf } from './utils/exportPdf';
 
 type ViewTab = 'portfolio' | 'cv' | 'projects' | 'certificates' | 'editor';
 type PageMode = '1' | '2-certs' | '3';
-
-const VIEW_HASHES: Record<ViewTab, string> = {
-  portfolio: '#/', cv: '#/cv', projects: '#/proyectos', certificates: '#/certificados', editor: '#/editar',
-};
-
-function viewFromHash(): ViewTab {
-  return (Object.entries(VIEW_HASHES).find(([, hash]) => hash === window.location.hash)?.[0] as ViewTab | undefined) ?? 'portfolio';
-}
 
 const STORAGE_KEYS: Record<CVProfileId, string> = {
   marketing: 'denny-sanchez-cv-v1',
@@ -107,7 +100,7 @@ export default function App() {
     marketing: loadProfileData('marketing'),
     cyber: loadProfileData('cyber'),
   }));
-  const [view, setView] = useState<ViewTab>(viewFromHash);
+  const [view, setView] = useState<ViewTab>('portfolio');
   const [pageMode, setPageMode] = useState<PageMode>('3');
   const [activeCertificate, setActiveCertificate] = useState<CertificateItem | null>(null);
   const [activeBrand, setActiveBrand] = useState<PortfolioBrand | null>(null);
@@ -117,9 +110,6 @@ export default function App() {
   const [exportStatus, setExportStatus] = useState<'idle' | 'done' | 'error'>('idle');
   const [exportError, setExportError] = useState<string>('');
   const [lastFileName, setLastFileName] = useState<string>('');
-  const [exportProfile, setExportProfile] = useState<CVProfileId | null>(null);
-  const [exportMode, setExportMode] = useState<PageMode>('3');
-  const exportRef = useRef<HTMLDivElement>(null);
 
   const page1Ref = useRef<HTMLDivElement>(null);
   const page2Ref = useRef<HTMLDivElement>(null);
@@ -129,25 +119,6 @@ export default function App() {
   const certificates =
     view === 'portfolio' ? MARKETING_CERTIFICATES : CERTIFICATES_BY_PROFILE[profile];
   const meta = PROFILE_META[profile];
-
-  const navigate = (next: ViewTab) => {
-    if (window.location.hash !== VIEW_HASHES[next]) window.history.pushState(null, '', VIEW_HASHES[next]);
-    setView(next);
-  };
-
-  useEffect(() => {
-    const syncView = () => setView(viewFromHash());
-    window.addEventListener('popstate', syncView);
-    window.addEventListener('hashchange', syncView);
-    return () => {
-      window.removeEventListener('popstate', syncView);
-      window.removeEventListener('hashchange', syncView);
-    };
-  }, []);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [view]);
 
   const updateCurrentData = (next: CVData) => {
     setProfilesData((prev) => ({ ...prev, [profile]: next }));
@@ -188,19 +159,37 @@ export default function App() {
   const showCertsPage = pageMode === '2-certs' || pageMode === '3';
   const totalPages = pageMode === '3' ? 3 : pageMode === '2-certs' ? 2 : 1;
 
-  const handleDownloadPdf = async (requestedMode: PageMode = pageMode) => {
+  const collectActiveSheets = (): HTMLElement[] => {
+    const list: HTMLElement[] = [];
+    const pickArticle = (container: HTMLDivElement | null) => {
+      if (!container) return;
+      const article = container.querySelector('.cv-sheet') as HTMLElement | null;
+      if (article) list.push(article);
+    };
+    pickArticle(page1Ref.current);
+    if (showProjectsPage) pickArticle(page2Ref.current);
+    if (showCertsPage) pickArticle(page3Ref.current);
+    return list;
+  };
+
+  const handleDownloadPdf = async () => {
     if (exporting) return;
     setExportError('');
     setExportStatus('idle');
     setExporting(true);
 
     try {
-      const targetProfile = view === 'portfolio' ? 'marketing' : profile;
-      setExportMode(requestedMode);
-      setExportProfile(targetProfile);
-      // Wait for React to commit the export sheets before capturing them.
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      const elements = Array.from(exportRef.current?.querySelectorAll<HTMLElement>('.cv-sheet') ?? []);
+      let targetProfile = profile;
+      if (view === 'portfolio') {
+        targetProfile = 'marketing';
+        setProfile('marketing');
+      }
+      if (view !== 'cv') {
+        setView('cv');
+        await new Promise((resolve) => window.setTimeout(resolve, 260));
+      }
+
+      const elements = collectActiveSheets();
       const targetData = profilesData[targetProfile];
       const targetMeta = PROFILE_META[targetProfile];
       const safeName = `${targetData.firstName}-${targetData.lastName}`
@@ -209,7 +198,6 @@ export default function App() {
         .replace(/[^a-zA-Z0-9-]+/g, '-')
         .replace(/^-+|-+$/g, '');
       const fileName = `${safeName || 'Curriculum'}-${targetMeta.fileSlug}-CV.pdf`;
-      const { downloadCvAsPdf } = await import('./utils/exportPdf');
       await downloadCvAsPdf(elements, fileName);
       setLastFileName(fileName);
       setExportStatus('done');
@@ -221,12 +209,11 @@ export default function App() {
       );
     } finally {
       setExporting(false);
-      setExportProfile(null);
     }
   };
 
   const handlePrint = () => {
-    navigate('cv');
+    setView('cv');
     window.setTimeout(() => {
       window.print();
     }, 100);
@@ -254,12 +241,12 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#e8e8e6] text-[#18191b] flex flex-col">
       {/* Strict 3-zone Top Navigation Bar (hidden on print) */}
-      <header className="print-hide sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-[#18191b] px-4 sm:px-8 min-h-16 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 sm:flex-nowrap sm:gap-8">
+      <header className="print-hide sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-[#18191b] px-4 sm:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
         <a
           href="#portafolio"
           onClick={(e) => {
             e.preventDefault();
-            navigate('portfolio');
+            setView('portfolio');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className="font-display text-base sm:text-lg font-black tracking-tight text-[#18191b] whitespace-nowrap shrink-0"
@@ -269,7 +256,7 @@ export default function App() {
 
         <nav
           aria-label="Navegación principal"
-          className="order-3 sm:order-0 w-full sm:w-auto flex items-center justify-between sm:justify-start gap-3 sm:gap-6 overflow-x-auto"
+          className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar"
         >
           {navItems.map((item) => {
             const active = view === item.id;
@@ -277,8 +264,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => navigate(item.id)}
+                onClick={() => setView(item.id)}
                 className={`text-sm font-medium transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer border-b-2 ${
                   active
                     ? 'text-[#18191b] border-[#18191b] font-semibold'
@@ -293,7 +279,7 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => void handleDownloadPdf()}
+          onClick={handleDownloadPdf}
           disabled={exporting}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#18191b] hover:bg-zinc-800 disabled:opacity-70 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
@@ -309,7 +295,7 @@ export default function App() {
               ? 'Generando PDF...'
               : exportStatus === 'done'
                 ? 'PDF descargado'
-                : 'Descargar CV'}
+                : 'Descargar PDF'}
           </span>
         </button>
       </header>
@@ -338,6 +324,16 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-4">
+          {profile === 'marketing' && (
+            <a
+              href="/downloads/PORT-MARKETING-actualizado.zip"
+              download="PORT-MARKETING-actualizado.zip"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18191b] hover:underline whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Descargar ZIP GitHub</span>
+            </a>
+          )}
           <button
             type="button"
             onClick={handlePrint}
@@ -362,10 +358,10 @@ export default function App() {
             onOpenCertificate={(cert) => setActiveCertificate(cert)}
             onOpenCv={() => {
               setProfile('marketing');
-              navigate('cv');
+              setView('cv');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onDownloadPdf={() => void handleDownloadPdf('2-certs')}
+            onDownloadPdf={handleDownloadPdf}
             exportingPdf={exporting}
           />
         )}
@@ -561,33 +557,6 @@ export default function App() {
           </div>
         )}
       </main>
-
-      {exportStatus === 'error' && (
-        <div role="alert" className="print-hide fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-md z-50 rounded-xl bg-white border-2 border-red-700 p-4 shadow-lg text-sm text-red-900">
-          {exportError}
-          <button type="button" onClick={() => setExportStatus('idle')} className="ml-3 font-bold underline cursor-pointer">Cerrar</button>
-        </div>
-      )}
-      {exportStatus === 'done' && view !== 'cv' && (
-        <div role="status" className="print-hide fixed bottom-4 right-4 z-50 rounded-xl bg-[#18191b] text-white px-4 py-3 shadow-lg text-sm">
-          CV generado correctamente.
-        </div>
-      )}
-
-      {exportProfile && (
-        <div ref={exportRef} aria-hidden="true" inert className="print-hide" style={{ position: 'fixed', left: -12000, top: 0, width: 794, pointerEvents: 'none' }}>
-          <CVPageOne data={profilesData[exportProfile]} />
-          {exportMode === '3' && (
-            <CVPageTwo data={profilesData[exportProfile]} eyebrow={PROFILE_META[exportProfile].eyebrow}
-              sectionHeading={PROFILE_META[exportProfile].projectsHeading} pageNumber={2} totalPages={3} />
-          )}
-          {exportMode !== '1' && (
-            <CVCertificatesPage data={profilesData[exportProfile]} certificates={CERTIFICATES_BY_PROFILE[exportProfile]}
-              subtitle={PROFILE_META[exportProfile].certsSubtitle} pageNumber={exportMode === '3' ? 3 : 2}
-              totalPages={exportMode === '3' ? 3 : 2} onOpenCertificate={() => {}} />
-          )}
-        </div>
-      )}
 
       {/* Project Gallery Lightbox Modal (with Agua Buena campaigns + MP4 reel) */}
       <ProjectLightbox
